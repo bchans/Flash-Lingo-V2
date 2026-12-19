@@ -8,7 +8,7 @@ import { ArrowLeft, Camera, Upload as UploadIcon, Loader2, Check, X, ArrowLeftRi
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { usePreferences } from "@/lib/preferences-simple";
-import { extractCardsFromImageWithGemini } from "@/lib/gemini";
+import { extractCardsFromImageWithGemini, GeminiCreditError } from "@/lib/gemini";
 import { getCards } from "@/lib/db";
 import { ScanPreviewCard } from "@/components/ui/scan-preview-card";
 import { LANGUAGES } from "@/lib/constants";
@@ -125,8 +125,13 @@ export default function Scan() {
       console.error('Processing error:', error);
       const errorMessage = error instanceof Error ? error.message : "Failed to process image";
       
-      // Check if it's an API key issue
-      if (errorMessage.toLowerCase().includes('api key') || errorMessage.toLowerCase().includes('unauthorized') || errorMessage.toLowerCase().includes('401')) {
+      if (error instanceof GeminiCreditError) {
+        toast({
+          variant: "destructive",
+          title: "💳 Gemini Credit Used Up",
+          description: errorMessage,
+        });
+      } else if (errorMessage.toLowerCase().includes('api key') || errorMessage.toLowerCase().includes('unauthorized') || errorMessage.toLowerCase().includes('401')) {
         toast({
           variant: "destructive",
           title: "🔑 API Key Issue",

@@ -19,6 +19,16 @@ interface GeminiImageRequest {
 
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
+export const GEMINI_BILLING_URL = "https://aistudio.google.com/billing";
+
+/** The key's prepaid credit is used up (HTTP 402). Waiting or retrying doesn't help. */
+export class GeminiCreditError extends Error {
+  constructor() {
+    super('Your Gemini credit has run out. Add credit in Google AI Studio, then try again.');
+    this.name = 'GeminiCreditError';
+  }
+}
+
 function getFullLanguageName(code: string): string {
   const languageMap: Record<string, string> = {
     'en': 'English',
@@ -245,7 +255,9 @@ Guidelines:
       console.error('Gemini API error response:', errorText);
       
       // Handle specific error codes
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 402) {
+        throw new GeminiCreditError();
+      } else if (response.status === 401 || response.status === 403) {
         throw new Error('Invalid or expired Gemini API key. Please check your API key in Settings.');
       } else if (response.status === 429) {
         throw new Error('API rate limit exceeded. Please wait a moment and try again.');
@@ -461,7 +473,9 @@ Generate exactly 5 complete scenarios.`;
       console.error('Gemini API error response (scenario generation):', errorText);
       
       // Handle specific error codes
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 402) {
+        throw new GeminiCreditError();
+      } else if (response.status === 401 || response.status === 403) {
         throw new Error('Invalid or expired Gemini API key (401/403). Please check your API key.');
       } else if (response.status === 429) {
         throw new Error('API rate limit exceeded (429). Please wait 1-2 minutes and try again.');
@@ -706,6 +720,9 @@ ${text}`;
     });
 
     if (!response.ok) {
+      if (response.status === 402) {
+        throw new GeminiCreditError();
+      }
       throw new Error(`Gemini API error: ${response.status}`);
     }
 
@@ -924,7 +941,9 @@ IMPORTANT:
       console.error('Gemini API error:', response.status, errorText);
       
       // Handle specific error codes with user-friendly messages
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 402) {
+        throw new GeminiCreditError();
+      } else if (response.status === 401 || response.status === 403) {
         throw new Error('Invalid or expired Gemini API key (401/403). Please check your API key in Settings.');
       } else if (response.status === 429) {
         throw new Error('API rate limit exceeded (429). Please wait 1-2 minutes and try again.');

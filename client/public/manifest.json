@@ -12,28 +12,34 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/Flash-Lingo-V2/icon-192.svg",
+      "src": "/Flash-Lingo-V2/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Flash-Lingo-V2/icon-512.svg",
+      "src": "/Flash-Lingo-V2/icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Flash-Lingo-V2/icon-192.svg",
+      "src": "/Flash-Lingo-V2/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/Flash-Lingo-V2/icon-512.svg",
+      "src": "/Flash-Lingo-V2/icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "/Flash-Lingo-V2/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ],
   "shortcuts": [

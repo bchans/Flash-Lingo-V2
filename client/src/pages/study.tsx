@@ -34,7 +34,7 @@ import { useAchievement } from "@/lib/achievement-context";
 import { checkForNewAchievements } from "@/lib/achievements";
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import type { NewWordInfo, SourceLanguageSentencePart } from "@/components/ui/sentence-builder"; // Import NewWordInfo
-import { generateScenarioWithGemini, GeminiScenarioRequest, GeminiGeneratedScenarioData, generateGrammarLessonWithGemini, GrammarLessonData, getLessonIcon } from "@/lib/gemini"; // Added for Gemini integration
+import { GeminiCreditError, GEMINI_BILLING_URL, generateScenarioWithGemini, GeminiScenarioRequest, GeminiGeneratedScenarioData, generateGrammarLessonWithGemini, GrammarLessonData, getLessonIcon } from "@/lib/gemini"; // Added for Gemini integration
 import { useAPIKeys } from "@/lib/api-keys-context";
 import { Upload } from "lucide-react";
 
@@ -603,6 +603,7 @@ export default function Study() {
   const [grammarLesson, setGrammarLesson] = useState<GrammarLessonData | null>(null);
   const [isLoadingGrammarLesson, setIsLoadingGrammarLesson] = useState(false);
   const [grammarLessonError, setGrammarLessonError] = useState<string | null>(null);
+  const [grammarLessonNeedsCredit, setGrammarLessonNeedsCredit] = useState(false); // Last error was used-up Gemini credit
   const [savedGrammarLessons, setSavedGrammarLessons] = useState<any[]>([]);
   const [selectedGrammarLessonId, setSelectedGrammarLessonId] = useState<number | null>(null);
   const [lessonCompletedForFX, setLessonCompletedForFX] = useState<{ id: number, element: HTMLElement | null } | null>(null);
@@ -834,7 +835,11 @@ export default function Study() {
       let toastTitle = '❌ Lesson Generation Failed';
       let toastDescription = '';
       
-      if (errorMessage.toLowerCase().includes('api key') || errorMessage.includes('401') || errorMessage.includes('403')) {
+      if (error instanceof GeminiCreditError) {
+        userFriendlyError = error.message;
+        toastTitle = '💳 Gemini Credit Used Up';
+        toastDescription = 'Waiting won\'t help. Add credit in Google AI Studio, then try again.';
+      } else if (errorMessage.toLowerCase().includes('api key') || errorMessage.includes('401') || errorMessage.includes('403')) {
         userFriendlyError = 'API key is missing, invalid, or expired. Please check your API keys.';
         toastTitle = '🔑 API Key Issue';
         toastDescription = 'Your Gemini API key may be invalid or expired. Try re-importing your keys.';
@@ -866,6 +871,7 @@ export default function Study() {
       }
       
       setGrammarLessonError(userFriendlyError);
+      setGrammarLessonNeedsCredit(error instanceof GeminiCreditError);
       
       toast({
         variant: "destructive",
@@ -2642,6 +2648,16 @@ export default function Study() {
                               <div className="flex-1">
                                 <h4 className="font-semibold text-red-700 mb-1">Lesson Generation Failed</h4>
                                 <p className="text-sm text-red-600">{grammarLessonError}</p>
+                                {grammarLessonNeedsCredit && (
+                                  <a
+                                    href={GEMINI_BILLING_URL}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-block mt-2 text-sm font-semibold text-red-700 underline"
+                                  >
+                                    Open Gemini billing
+                                  </a>
+                                )}
                               </div>
                               <button 
                                 onClick={() => setGrammarLessonError(null)}
@@ -2862,6 +2878,16 @@ export default function Study() {
                       <p className="text-gray-600 mb-4">
                         {grammarLessonError || 'Unable to create a new lesson right now'}
                       </p>
+                      {grammarLessonNeedsCredit && (
+                        <a
+                          href={GEMINI_BILLING_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block mb-4 font-semibold text-blue-600 underline"
+                        >
+                          Open Gemini billing
+                        </a>
+                      )}
                       <div className="space-y-3">
                         {!hasGeminiKey ? (
                           <Button 

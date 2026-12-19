@@ -1,8 +1,14 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp, FirebaseApp, deleteApp, getApps } from "firebase/app";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAnalytics, Analytics } from "firebase/analytics";
 import { getFunctions, httpsCallable, Functions } from "firebase/functions";
 import { getFirebaseConfig } from './api-keys';
+
+// reCAPTCHA Enterprise site key for App Check, which proves to our Cloud Functions
+// that a call comes from this app. Site keys are public, so it's fine in the repo.
+// App Check stays off while this is empty.
+const APP_CHECK_SITE_KEY = "6Le2cksuAAAAAF2bBV8XsTFjvZ47VJU3wRP2hIbE";
 
 // Default Firebase configuration (will be overridden by stored config)
 const defaultFirebaseConfig = {
@@ -20,6 +26,26 @@ let app: FirebaseApp | null = null;
 let analytics: Analytics | null = null;
 let functions: Functions | null = null;
 let lastConfigJson: string = "";
+
+// Must run before any function is called, so the calls carry an App Check token
+function startAppCheck(firebaseApp: FirebaseApp): void {
+  if (!APP_CHECK_SITE_KEY) return;
+
+  if (import.meta.env.DEV) {
+    // reCAPTCHA doesn't cover localhost. This prints a debug token in the console;
+    // register it in Firebase console > App Check > Apps > Manage debug tokens.
+    (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  }
+
+  try {
+    initializeAppCheck(firebaseApp, {
+      provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (error) {
+    console.warn('⚠️ App Check could not start:', error);
+  }
+}
 
 // Initialize Firebase with stored or default config
 function initializeFirebase(): void {
@@ -57,6 +83,7 @@ function initializeFirebase(): void {
   }
   
   lastConfigJson = configJson;
+  startAppCheck(app);
   
   try {
     analytics = getAnalytics(app);

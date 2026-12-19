@@ -1,7 +1,7 @@
 // Maximum aggressive caching Service Worker for FlashLingo
 // This will cache EVERYTHING from our origin for offline use
 
-const CACHE_NAME = 'flashlingo-v22';
+const CACHE_NAME = 'flashlingo-v23';
 const BASE_PATH = '/Flash-Lingo-V2';
 
 // The main assets to precache (only files that actually exist)
@@ -13,6 +13,9 @@ const PRECACHE_ASSETS = [
   `${BASE_PATH}/icon.svg`,
   `${BASE_PATH}/icon-192.svg`,
   `${BASE_PATH}/icon-512.svg`,
+  `${BASE_PATH}/icon-192.png`,
+  `${BASE_PATH}/icon-512.png`,
+  `${BASE_PATH}/apple-touch-icon.png`,
   `${BASE_PATH}/clippy_working.png`,
   `${BASE_PATH}/success-clippy.png`,
   `${BASE_PATH}/clippy-french-flag.png`,

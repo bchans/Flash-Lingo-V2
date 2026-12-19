@@ -3,7 +3,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { SceneryManager } from "./SceneryManager";
+import {
+  SceneryManager,
+  journeyForCorrectAnswers,
+  pavedAmountForJourney,
+} from "./SceneryManager";
 import { LoadingScreen } from "./LoadingScreen";
 import { CameraFreeRoamController } from "./CameraFreeRoamController";
 import { FreeRoamModeOverlay } from "./FreeRoamModeOverlay";
@@ -178,6 +182,23 @@ export function DrivingGameScene({
   const overheadSignsRef = useRef<OverheadSign[]>([]);
   const animationFrameRef = useRef<number | null>(null);
   const sceneryManagerRef = useRef<SceneryManager | null>(null);
+  // How far along the forest-to-city journey the player is. Grows with every
+  // correct answer this game, each stage taking longer than the last, no upper limit.
+  const journey = journeyForCorrectAnswers(score);
+  const journeyRef = useRef(journey);
+  const groundMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const groundBaseColorRef = useRef<THREE.Color | null>(null);
+
+  // Grass turns into pavement as the city grows (from town, fully paved by midtown)
+  function applyCityGroundTint(journey: number) {
+    const paved = pavedAmountForJourney(journey);
+    const mat = groundMatRef.current;
+    if (!mat) return;
+    if (mat.map) groundBaseColorRef.current = new THREE.Color(0xffffff); // texture loaded later
+    const base = groundBaseColorRef.current ?? mat.color.clone();
+    const pavement = new THREE.Color(mat.map ? 0x8a8a8a : 0x9e9e9e);
+    mat.color.copy(base).lerp(pavement, paved);
+  }
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
   // --- State for Car Movement ---
@@ -813,7 +834,7 @@ export function DrivingGameScene({
     console.log(`Initializing SceneryManager with progress: ${progress}%`);
 
     sceneryManagerRef.current
-      .initialize(scene, totalDistanceScrolledRef, progress)
+      .initialize(scene, totalDistanceScrolledRef, progress, journeyRef.current)
       .then(() => {
         console.log("Scenery Manager initialized successfully.");
         // Track scenery manager initialization
@@ -1265,6 +1286,26 @@ export function DrivingGameScene({
     // Car position is NOT reset - it stays in the lane the player chose
   }, [options, progress]); // Added progress to dependency array
 
+  // Grow the city as the player gets answers right
+  useEffect(() => {
+    journeyRef.current = journey;
+    sceneryManagerRef.current?.setJourney(journey);
+    applyCityGroundTint(journey);
+
+    // Dev only: preview the journey from the console, e.g. __setJourney(4.5)
+    // (0 forest, 1 countryside, 2 suburb, 3 town, 4 main street, 5 midtown,
+    // 6 downtown, 7+ skyline keeps filling in), or __setCorrectAnswers(20)
+    if (import.meta.env.DEV) {
+      (window as any).__setJourney = (value: number) => {
+        sceneryManagerRef.current?.setJourney(value);
+        applyCityGroundTint(value);
+      };
+      (window as any).__setCorrectAnswers = (correct: number) =>
+        (window as any).__setJourney(journeyForCorrectAnswers(correct));
+      (window as any).__scenery = () => sceneryManagerRef.current;
+    }
+  }, [journey]);
+
   function createRoadAndGround() {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -1360,6 +1401,10 @@ export function DrivingGameScene({
       });
       console.warn("GROUND: Using fallback material due to setup error.");
     }
+
+    groundMatRef.current = groundMat;
+    groundBaseColorRef.current = groundMat.color.clone();
+    applyCityGroundTint(journeyRef.current);
 
     // --- Divider Material ---
     const dividerMat = new THREE.MeshStandardMaterial({

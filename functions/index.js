@@ -33,6 +33,7 @@ functions.setGlobalOptions({maxInstances: 10});
 exports.generateGrammarLesson = functions.https.onCall(
     {
       cors: true,
+      enforceAppCheck: true, // Reject calls that don't come from the app
     },
     async (data, context) => {
       try {
@@ -186,6 +187,7 @@ exports.generateGrammarLesson = functions.https.onCall(
 exports.getMistralTranslation = functions.https.onCall(
     {
       cors: true,
+      enforceAppCheck: true, // Reject calls that don't come from the app
     },
     async (data, context) => {
       try {
@@ -308,6 +310,7 @@ exports.getMistralTranslation = functions.https.onCall(
 exports.getGeminiResponse = functions.https.onCall(
     {
       cors: true,
+      enforceAppCheck: true, // Reject calls that don't come from the app
     },
     async (data, context) => {
       try {
@@ -405,6 +408,7 @@ exports.getGeminiResponse = functions.https.onCall(
 exports.getGeminiTTS = functions.https.onCall(
     {
       cors: true,
+      enforceAppCheck: true, // Reject calls that don't come from the app
     },
     async (data, context) => {
       try {
